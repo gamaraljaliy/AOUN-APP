@@ -9,7 +9,9 @@ import { usePathname } from "expo-router";
 import { useSafeAreaInsets } from
   "react-native-safe-area-context";
 
-import { C, Icon } from "./components";
+import { Image } from "expo-image";
+import { muawinAvatar } from "../assets/images/muawin-avatar";
+import { C } from "./components";
 import { ChatWindow } from "./ChatWindow";
 import { useDemo } from "./demo";
 
@@ -53,11 +55,16 @@ export function ChatBubble() {
             accessibilityRole="button"
             accessibilityLabel={
               isArabic
-                ? "فتح مساعد عون"
-                : "Open AOUN Assistant"
+                ? "فتح المحادثة مع معاون"
+                : "Chat with Muawin"
             }
           >
-            <Icon name="chat" size={30} />
+            <Image
+              source={muawinAvatar}
+              style={styles.avatar}
+              contentFit="contain"
+              accessible={false}
+            />
           </Pressable>
         </View>
       )}
@@ -76,10 +83,14 @@ const styles = StyleSheet.create({
     zIndex: 999,
   },
 
+  avatar: {
+    width: 70,
+    height: 58,
+  },
   button: {
-    width: 62,
-    height: 62,
-    borderRadius: 31,
+    width: 76,
+    height: 76,
+    borderRadius: 38,
     backgroundColor: C.mint,
     borderWidth: 2,
     borderColor: C.navy,
