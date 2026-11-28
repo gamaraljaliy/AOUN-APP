@@ -157,9 +157,9 @@ Search matches place names and categories in both languages and requires **all**
 
 ## 5. Muawin | معاون (AOUN Assistant)
 
-**Muawin (معاون)** is AOUN’s AI accessibility assistant and visual character. The welcoming avatar appears in the floating chat button, the conversation header and beside assistant messages. The interface introduces Muawin in Arabic or English according to the selected app language; the existing backend continues to return Arabic reply templates.
+**Muawin (معاون)** is AOUN’s AI accessibility assistant and visual character. The scalable robot avatar appears in the floating chat button, conversation header and assistant messages. The avatar reacts to pointer hover/keyboard focus and switches to a thinking expression during an active request, or an error expression when a request fails. Motion respects the system reduced-motion preference and can be disabled inside the chat; text statuses communicate the same information independently of animation. The interface introduces Muawin in Arabic or English according to the selected app language; the existing backend continues to return Arabic reply templates.
 
-معاون هو المساعد الذكي والشخصية البصرية لتطبيق عون. تظهر صورته في زر المحادثة ورأس المحادثة وبجانب ردوده، وتظهر رسالة الترحيب حسب لغة التطبيق.
+معاون هو المساعد الذكي والشخصية البصرية لتطبيق عون. تظهر شخصيته المتجهية في زر المحادثة ورأس المحادثة وبجانب ردوده. تتفاعل مع المؤشر والتركيز وتعرض تعبير التفكير أثناء الطلب، مع دعم تقليل الحركة وحالة نصية واضحة. وتظهر رسالة الترحيب حسب لغة التطبيق.
 
 The assistant is a database-grounded AI feature, not an unrestricted chatbot. Gemini interprets the user's request into a structured Pydantic `SearchIntent`: intent, search term, facility IDs, accessibility profile and an optional fully-accessible-only filter. The backend validates the result, then uses database RPCs and deterministic reply construction instead of asking the model to invent place information.
 

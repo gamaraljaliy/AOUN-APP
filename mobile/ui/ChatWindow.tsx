@@ -1,5 +1,6 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+  AccessibilityInfo,
   ActivityIndicator,
   KeyboardAvoidingView,
   Modal,
@@ -20,7 +21,7 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 
 import { C, T, Btn, Card, Icon } from "./components";
-import { muawinAvatar } from "../assets/images/muawin-avatar";
+import { MuawinAvatar } from "./MuawinAvatar";
 import { useDemo } from "./demo";
 
 import {
@@ -32,6 +33,7 @@ type Message = {
   role: "user" | "assistant";
   text: string;
   result?: ChatResponse;
+  failed?: boolean;
 };
 
 const welcomeMessage: Message = { role: "assistant", text: "" };
@@ -56,9 +58,17 @@ const suggestionsEn = [
 export function ChatWindow({
   visible,
   onClose,
+  reduced,
+  motionOff,
+  systemReduced,
+  onToggleMotion,
 }: {
   visible: boolean;
   onClose: () => void;
+  reduced: boolean;
+  motionOff: boolean;
+  systemReduced: boolean;
+  onToggleMotion: () => void;
 }) {
   const { lang } = useDemo();
   const isArabic = lang === "ar";
@@ -74,6 +84,12 @@ export function ChatWindow({
 
   const scrollRef = useRef<ScrollView>(null);
   const sendingRef = useRef(false);
+  const latest = messages[messages.length - 1];
+  const mood = loading ? "thinking" : latest?.failed ? "error" : "idle";
+  const statusText = loading ? local("معاون يفكر ويبحث عن الأماكن المناسبة", "Muawin is thinking and searching for suitable places") : latest?.failed ? local("تعذر الاتصال، يمكنك المحاولة مجددًا", "Connection failed. You can try again.") : local("معاون جاهز للمساعدة", "Muawin is ready to help");
+  useEffect(() => {
+    if (visible && Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(statusText);
+  }, [visible, statusText]);
 
   function resetChat() {
     if (sendingRef.current) return;
@@ -117,6 +133,7 @@ export function ChatWindow({
         ...previous,
         {
           role: "assistant",
+          failed: true,
           text: local("تعذّر الاتصال بمعاون. يرجى المحاولة مرة أخرى.", "Could not connect to Muawin. Please try again."),
         },
       ]);
@@ -129,7 +146,7 @@ export function ChatWindow({
   return (
     <Modal
       visible={visible}
-      animationType="slide"
+      animationType={reduced ? "none" : "slide"}
       presentationStyle="fullScreen"
       onRequestClose={onClose}
     >
@@ -171,7 +188,7 @@ export function ChatWindow({
               </View>
 
               <View style={styles.headerIcon}>
-                <Image source={muawinAvatar} style={styles.headerAvatar} contentFit="contain" accessible={false} />
+                <MuawinAvatar size={76} mood={mood} reduced={reduced || !visible} />
               </View>
             </View>
 
@@ -196,13 +213,20 @@ export function ChatWindow({
                 </T>
               </Pressable>
 
-              <View style={styles.status}>
-                <View style={styles.statusDot} />
+              <Pressable
+                accessibilityRole="switch"
+                accessibilityLabel={local("تقليل الحركة", "Reduce motion")}
+                accessibilityState={{ checked: reduced, disabled: systemReduced }}
+                disabled={systemReduced}
+                onPress={onToggleMotion}
+                style={styles.newChatButton}
+              >
+                <T bold size={13}>{systemReduced ? local("الحركة مخفّضة من النظام", "System reduced motion") : motionOff ? local("الحركة متوقفة", "Motion off") : local("تقليل الحركة", "Reduce motion")}</T>
+              </Pressable>
+            </View>
 
-                <T size={12} color={C.muted}>
-                  {local("مساعد البحث الذكي", "AI search assistant")}
-                </T>
-              </View>
+            <View style={styles.statusLine} accessibilityLiveRegion="polite">
+              <T size={14} bold>{statusText}</T>
             </View>
 
             {/* Conversation */}
@@ -215,7 +239,7 @@ export function ChatWindow({
               showsVerticalScrollIndicator={false}
               onContentSizeChange={() =>
                 scrollRef.current?.scrollToEnd({
-                  animated: true,
+                  animated: !reduced,
                 })
               }
             >
@@ -225,7 +249,7 @@ export function ChatWindow({
                   style={message.role === "assistant" ? [styles.assistantRow, { flexDirection: isArabic ? "row-reverse" : "row" }] : styles.userRow}
                 >
                   {message.role === "assistant" && (
-                    <Image source={muawinAvatar} style={styles.replyAvatar} contentFit="contain" accessible={false} />
+                    <MuawinAvatar size={48} mood={message.failed ? "error" : "idle"} reduced />
                   )}
                   <View
                   style={[
@@ -461,10 +485,7 @@ export function ChatWindow({
                   style={styles.loadingBubble}
                   accessibilityLiveRegion="polite"
                 >
-                  <ActivityIndicator
-                    size="small"
-                    color={C.navy}
-                  />
+                  <MuawinAvatar size={58} mood="thinking" reduced={reduced || !visible} />
 
                   <T size={14}>
                     {local("جارٍ البحث عن الأماكن المناسبة...", "Searching for suitable places...")}
@@ -561,9 +582,9 @@ const styles = StyleSheet.create({
     height: 48,
   },
   headerIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 80,
+    height: 80,
+    borderRadius: 40,
     backgroundColor: C.mint,
     alignItems: "center",
     justifyContent: "center",
@@ -595,6 +616,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 
+  statusLine: { paddingHorizontal: 16, paddingVertical: 8, backgroundColor: C.soft },
   status: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -739,6 +761,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 14,
     gap: 10,
+    maxWidth: "100%",
   },
 
   footer: {

@@ -9,14 +9,18 @@ import { usePathname } from "expo-router";
 import { useSafeAreaInsets } from
   "react-native-safe-area-context";
 
-import { Image } from "expo-image";
-import { muawinAvatar } from "../assets/images/muawin-avatar";
+import { MuawinAvatar, useReducedMotion } from "./MuawinAvatar";
 import { C } from "./components";
 import { ChatWindow } from "./ChatWindow";
 import { useDemo } from "./demo";
 
 export function ChatBubble() {
   const [visible, setVisible] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [motionOff, setMotionOff] = useState(false);
+  const systemReduced = useReducedMotion();
+  const reduced = systemReduced || motionOff;
 
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
@@ -50,8 +54,12 @@ export function ChatBubble() {
           ]}
         >
           <Pressable
-            style={styles.button}
-            onPress={() => setVisible(true)}
+            style={({ pressed }) => [styles.button, (focused || hovered) && styles.active, pressed && styles.pressed]}
+            onHoverIn={() => setHovered(true)}
+            onHoverOut={() => setHovered(false)}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            onPress={() => { setHovered(false); setVisible(true); }}
             accessibilityRole="button"
             accessibilityLabel={
               isArabic
@@ -59,12 +67,7 @@ export function ChatBubble() {
                 : "Chat with Muawin"
             }
           >
-            <Image
-              source={muawinAvatar}
-              style={styles.avatar}
-              contentFit="contain"
-              accessible={false}
-            />
+            <MuawinAvatar size={76} mood={!reduced && (hovered || focused) ? "hover" : "idle"} reduced={reduced} />
           </Pressable>
         </View>
       )}
@@ -72,6 +75,10 @@ export function ChatBubble() {
       <ChatWindow
         visible={visible && showBubble}
         onClose={() => setVisible(false)}
+        reduced={reduced}
+        motionOff={motionOff}
+        systemReduced={systemReduced}
+        onToggleMotion={() => setMotionOff(value => !value)}
       />
     </>
   );
@@ -83,14 +90,12 @@ const styles = StyleSheet.create({
     zIndex: 999,
   },
 
-  avatar: {
-    width: 70,
-    height: 58,
-  },
+  active: { borderColor: C.navy, backgroundColor: "#E5DEF9", borderWidth: 3 },
+  pressed: { opacity: 0.85 },
   button: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
+    width: 88,
+    height: 88,
+    borderRadius: 44,
     backgroundColor: C.mint,
     borderWidth: 2,
     borderColor: C.navy,
