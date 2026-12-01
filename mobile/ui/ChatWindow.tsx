@@ -1,5 +1,6 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+  AccessibilityInfo,
   ActivityIndicator,
   KeyboardAvoidingView,
   Modal,
@@ -20,6 +21,8 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 
 import { C, T, Btn, Card, Icon } from "./components";
+import { MuawinAvatar } from "./MuawinAvatar";
+import { useDemo } from "./demo";
 
 import {
   sendMessage,
@@ -30,27 +33,48 @@ type Message = {
   role: "user" | "assistant";
   text: string;
   result?: ChatResponse;
+  failed?: boolean;
 };
 
-const welcomeMessage: Message = {
-  role: "assistant",
-  text: "أهلًا بك! أنا مساعد عون، أخبرني بالمكان الذي تبحث عنه والمرافق التي تحتاجها، وسأساعدك في العثور عليه.",
+const welcomeMessage: Message = { role: "assistant", text: "" };
+const welcome = {
+  ar: "أهلًا! أنا معاون، مساعدك الذكي في عون. كيف أقدر أساعدك في العثور على مكان يناسب احتياجاتك؟",
+  en: "Hi! I'm Muawin, your AI accessibility assistant at AOUN. How can I help you find a place that suits your needs?",
 };
 
-const suggestions = [
+const suggestionsAr = [
   "أبي مقهى فيه منحدرات",
   "أبي مطعم فيه مواقف مخصصة",
   "أبي مكان فيه مصعد ودورة مياه مهيأة",
   "أبي مكان تتوفر فيه لوحات برايل",
 ];
+const suggestionsEn = [
+  "Find a cafe with ramps",
+  "Find a restaurant with accessible parking",
+  "Find a place with an elevator and accessible restroom",
+  "Find a place with Braille signage",
+];
 
 export function ChatWindow({
   visible,
   onClose,
+  reduced,
+  motionOff,
+  systemReduced,
+  onToggleMotion,
 }: {
   visible: boolean;
   onClose: () => void;
+  reduced: boolean;
+  motionOff: boolean;
+  systemReduced: boolean;
+  onToggleMotion: () => void;
 }) {
+  const { lang } = useDemo();
+  const isArabic = lang === "ar";
+  const name = isArabic ? "معاون" : "Muawin";
+  const local = (ar: string, en: string) => isArabic ? ar : en;
+  const suggestions = isArabic ? suggestionsAr : suggestionsEn;
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -60,6 +84,12 @@ export function ChatWindow({
 
   const scrollRef = useRef<ScrollView>(null);
   const sendingRef = useRef(false);
+  const latest = messages[messages.length - 1];
+  const mood = loading ? "thinking" : latest?.failed ? "error" : "idle";
+  const statusText = loading ? local("معاون يفكر ويبحث عن الأماكن المناسبة", "Muawin is thinking and searching for suitable places") : latest?.failed ? local("تعذر الاتصال، يمكنك المحاولة مجددًا", "Connection failed. You can try again.") : local("معاون جاهز للمساعدة", "Muawin is ready to help");
+  useEffect(() => {
+    if (visible && Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(statusText);
+  }, [visible, statusText]);
 
   function resetChat() {
     if (sendingRef.current) return;
@@ -103,7 +133,8 @@ export function ChatWindow({
         ...previous,
         {
           role: "assistant",
-          text: "تعذّر الاتصال بمساعد عون. يرجى المحاولة مرة أخرى.",
+          failed: true,
+          text: local("تعذّر الاتصال بمعاون. يرجى المحاولة مرة أخرى.", "Could not connect to Muawin. Please try again."),
         },
       ]);
     } finally {
@@ -115,7 +146,7 @@ export function ChatWindow({
   return (
     <Modal
       visible={visible}
-      animationType="slide"
+      animationType={reduced ? "none" : "slide"}
       presentationStyle="fullScreen"
       onRequestClose={onClose}
     >
@@ -138,7 +169,7 @@ export function ChatWindow({
               <Pressable
                 onPress={onClose}
                 accessibilityRole="button"
-                accessibilityLabel="إغلاق المحادثة"
+                accessibilityLabel={local("إغلاق المحادثة", "Close chat")}
                 style={styles.closeButton}
               >
                 <T color="white" size={28}>
@@ -148,16 +179,16 @@ export function ChatWindow({
 
               <View style={{ flex: 1 }}>
                 <T bold size={24} color="white">
-                  مساعد عون
+                  {name}
                 </T>
 
                 <T size={13} color="white">
-                  في كل مكان لك عون
+                  {local("مساعد عون الذكي", "AOUN AI Assistant")}
                 </T>
               </View>
 
               <View style={styles.headerIcon}>
-                <Icon name="chat" size={26} />
+                <MuawinAvatar size={76} mood={mood} reduced={reduced || !visible} />
               </View>
             </View>
 
@@ -168,7 +199,7 @@ export function ChatWindow({
                 onPress={resetChat}
                 disabled={loading}
                 accessibilityRole="button"
-                accessibilityLabel="بدء محادثة جديدة"
+                accessibilityLabel={local("بدء محادثة جديدة", "Start a new chat")}
                 accessibilityState={{
                   disabled: loading,
                 }}
@@ -178,17 +209,24 @@ export function ChatWindow({
                 ]}
               >
                 <T bold size={13}>
-                  + محادثة جديدة
+                  {local("+ محادثة جديدة", "+ New chat")}
                 </T>
               </Pressable>
 
-              <View style={styles.status}>
-                <View style={styles.statusDot} />
+              <Pressable
+                accessibilityRole="switch"
+                accessibilityLabel={local("تقليل الحركة", "Reduce motion")}
+                accessibilityState={{ checked: reduced, disabled: systemReduced }}
+                disabled={systemReduced}
+                onPress={onToggleMotion}
+                style={styles.newChatButton}
+              >
+                <T bold size={13}>{systemReduced ? local("الحركة مخفّضة من النظام", "System reduced motion") : motionOff ? local("الحركة متوقفة", "Motion off") : local("تقليل الحركة", "Reduce motion")}</T>
+              </Pressable>
+            </View>
 
-                <T size={12} color={C.muted}>
-                  مساعد البحث الذكي
-                </T>
-              </View>
+            <View style={styles.statusLine} accessibilityLiveRegion="polite">
+              <T size={14} bold>{statusText}</T>
             </View>
 
             {/* Conversation */}
@@ -201,13 +239,19 @@ export function ChatWindow({
               showsVerticalScrollIndicator={false}
               onContentSizeChange={() =>
                 scrollRef.current?.scrollToEnd({
-                  animated: true,
+                  animated: !reduced,
                 })
               }
             >
               {messages.map((message, index) => (
                 <View
                   key={index}
+                  style={message.role === "assistant" ? [styles.assistantRow, { flexDirection: isArabic ? "row-reverse" : "row" }] : styles.userRow}
+                >
+                  {message.role === "assistant" && (
+                    <MuawinAvatar size={48} mood={message.failed ? "error" : "idle"} reduced />
+                  )}
+                  <View
                   style={[
                     styles.bubble,
 
@@ -224,7 +268,7 @@ export function ChatWindow({
                         : C.navy
                     }
                   >
-                    {message.text}
+                    {index === 0 ? welcome[lang] : message.text}
                   </T>
 
                   {/* Search results */}
@@ -243,7 +287,7 @@ export function ChatWindow({
                             style={styles.placeImage}
                             contentFit="cover"
                             accessibilityLabel={
-                              place.name_ar
+                              isArabic ? place.name_ar : place.name_en
                             }
                           />
                         ) : (
@@ -259,14 +303,14 @@ export function ChatWindow({
 
                         <View style={styles.placeInfo}>
                           <T bold size={20}>
-                            {place.name_ar}
+                            {isArabic ? place.name_ar : place.name_en}
                           </T>
 
                           <T
                             size={13}
                             color={C.muted}
                           >
-                            {place.category_ar}
+                            {isArabic ? place.category_ar : place.category_en}
                           </T>
 
                           {place.level === "accessible" && (
@@ -378,7 +422,7 @@ export function ChatWindow({
                       )}
 
                       <Btn
-                        label="عرض تفاصيل المكان"
+                        label={local("عرض تفاصيل المكان", "View place details")}
                         onPress={() => {
                           onClose();
 
@@ -389,6 +433,7 @@ export function ChatWindow({
                       />
                     </Card>
                   ))}
+                  </View>
                 </View>
               ))}
 
@@ -401,7 +446,7 @@ export function ChatWindow({
                     size={15}
                     color={C.muted}
                   >
-                    يمكنك أن تسألني عن
+                    {local("يمكنك أن تسألني عن", "You can ask me about")}
                   </T>
 
                   {suggestions.map((suggestion) => (
@@ -440,13 +485,10 @@ export function ChatWindow({
                   style={styles.loadingBubble}
                   accessibilityLiveRegion="polite"
                 >
-                  <ActivityIndicator
-                    size="small"
-                    color={C.navy}
-                  />
+                  <MuawinAvatar size={58} mood="thinking" reduced={reduced || !visible} />
 
                   <T size={14}>
-                    جارٍ البحث عن الأماكن المناسبة...
+                    {local("جارٍ البحث عن الأماكن المناسبة...", "Searching for suitable places...")}
                   </T>
                 </View>
               )}
@@ -460,7 +502,7 @@ export function ChatWindow({
                 color={C.muted}
                 center
               >
-                النتائج تعتمد على بيانات الأماكن المسجلة في عون
+                {local("النتائج تعتمد على بيانات الأماكن المسجلة في عون", "Results are based on recorded place information in AOUN.")}
               </T>
 
               <View style={styles.inputRow}>
@@ -468,7 +510,7 @@ export function ChatWindow({
                   onPress={() => send()}
                   disabled={!input.trim() || loading}
                   accessibilityRole="button"
-                  accessibilityLabel="إرسال الرسالة"
+                  accessibilityLabel={local("إرسال الرسالة", "Send message")}
                   accessibilityState={{
                     disabled:
                       !input.trim() || loading,
@@ -492,7 +534,7 @@ export function ChatWindow({
                       color="white"
                       size={15}
                     >
-                      إرسال
+                      {local("إرسال", "Send")}
                     </T>
                   )}
                 </Pressable>
@@ -500,14 +542,14 @@ export function ChatWindow({
                 <TextInput
                   value={input}
                   onChangeText={setInput}
-                  placeholder="اسأل مساعد عون..."
-                  accessibilityLabel="رسالتك إلى مساعد عون"
+                  placeholder={local("اسأل معاون...", "Ask Muawin...")}
+                  accessibilityLabel={local("رسالتك إلى معاون", "Your message to Muawin")}
                   placeholderTextColor={C.muted}
                   maxLength={500}
                   editable={!loading}
                   onSubmitEditing={() => send()}
                   returnKeyType="send"
-                  style={styles.input}
+                  style={[styles.input, { textAlign: isArabic ? "right" : "left" }]}
                 />
               </View>
             </View>
@@ -535,10 +577,14 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 24,
   },
 
-  headerIcon: {
-    width: 48,
+  headerAvatar: {
+    width: 60,
     height: 48,
-    borderRadius: 24,
+  },
+  headerIcon: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
     backgroundColor: C.mint,
     alignItems: "center",
     justifyContent: "center",
@@ -570,6 +616,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 
+  statusLine: { paddingHorizontal: 16, paddingVertical: 8, backgroundColor: C.soft },
   status: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -589,6 +636,20 @@ const styles = StyleSheet.create({
     gap: 16,
   },
 
+  assistantRow: {
+    alignItems: "flex-start",
+    gap: 8,
+    alignSelf: "stretch",
+  },
+  userRow: {
+    alignSelf: "stretch",
+  },
+  replyAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: C.mint,
+  },
   bubble: {
     padding: 14,
     borderRadius: 20,
@@ -602,6 +663,8 @@ const styles = StyleSheet.create({
   },
 
   assistantBubble: {
+    flexShrink: 1,
+    maxWidth: "85%",
     backgroundColor: C.soft,
     alignSelf: "flex-start",
     borderBottomLeftRadius: 5,
@@ -698,6 +761,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 14,
     gap: 10,
+    maxWidth: "100%",
   },
 
   footer: {

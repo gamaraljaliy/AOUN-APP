@@ -39,7 +39,7 @@ Developed for CSC 343 at King Saud University, AOUN demonstrates requirements-dr
 | Ratings and reviews | Members can create, edit or delete their own rating, optional review text and up to three photos. |
 | Accessibility reports | Report incorrect, missing or outdated information; follow the status and administrator response. |
 | Administration | Manage places and facilities, moderate reviews, review reports and suspend/reactivate member accounts. |
-| AOUN Assistant | Natural-language accessibility queries, facility-based recommendations and place-specific questions using Gemini and database-backed results. |
+| Muawin (AOUN Assistant) | Natural-language accessibility queries, facility-based recommendations and place-specific questions using Gemini and database-backed results. |
 
 ### User roles
 
@@ -73,7 +73,7 @@ The application interface supports Arabic and English. The current assistant acc
 | التقييمات والمراجعات | إنشاء وتعديل وحذف التقييم الشخصي وإرفاق نص اختياري وما يصل إلى ثلاث صور. |
 | البلاغات | الإبلاغ عن المعلومات الخاطئة أو الناقصة أو القديمة ومتابعة الحالة ورد المسؤول. |
 | الإدارة | إدارة الأماكن والمرافق ومراجعة البلاغات والمحتوى وتعليق الحسابات أو إعادة تفعيلها. |
-| مساعد عون | فهم طلبات المستخدم باللغة الطبيعية، واقتراح الأماكن وفق المرافق المسجلة، والإجابة عن أسئلة الإتاحة. |
+| معاون (مساعد عون) | فهم طلبات المستخدم باللغة الطبيعية، واقتراح الأماكن وفق المرافق المسجلة، والإجابة عن أسئلة الإتاحة. |
 
 يمكن للزائر استكشاف الأماكن وقراءة المعلومات العامة واستخدام المساعد، بينما يستطيع العضو النشط حفظ الأماكن والمساهمة بالتقييمات والبلاغات. ويختص المسؤول النشط بإدارة البيانات ومراجعة المحتوى. واجهة التطبيق ثنائية اللغة، أما ردود المساعد الحالية فتُبنى من قوالب عربية في الباكند.
 
@@ -155,7 +155,11 @@ Search matches place names and categories in both languages and requires **all**
 
 يستخدم البحث شرط AND بين المرافق المحددة، فلا يظهر المكان إلا إذا توفرت جميعها. وتحسب دالة الأماكن القريبة المسافة التقريبية بين الإحداثيات باستخدام Haversine، وليس مسافة الطريق أو مدى إتاحته.
 
-## 5. AOUN Assistant | مساعد عون
+## 5. Muawin | معاون (AOUN Assistant)
+
+**Muawin (معاون)** is AOUN’s AI accessibility assistant and visual character. The scalable robot avatar appears in the floating chat button, conversation header and assistant messages. The avatar reacts to pointer hover/keyboard focus and switches to a thinking expression during an active request, or an error expression when a request fails. Motion respects the system reduced-motion preference and can be disabled inside the chat; text statuses communicate the same information independently of animation. The interface introduces Muawin in Arabic or English according to the selected app language; the existing backend continues to return Arabic reply templates.
+
+معاون هو المساعد الذكي والشخصية البصرية لتطبيق عون. تظهر شخصيته المتجهية في زر المحادثة ورأس المحادثة وبجانب ردوده. تتفاعل مع المؤشر والتركيز وتعرض تعبير التفكير أثناء الطلب، مع دعم تقليل الحركة وحالة نصية واضحة. وتظهر رسالة الترحيب حسب لغة التطبيق.
 
 The assistant is a database-grounded AI feature, not an unrestricted chatbot. Gemini interprets the user's request into a structured Pydantic `SearchIntent`: intent, search term, facility IDs, accessibility profile and an optional fully-accessible-only filter. The backend validates the result, then uses database RPCs and deterministic reply construction instead of asking the model to invent place information.
 
